@@ -1,4 +1,5 @@
-import { cp, lstat, mkdir, readFile, readdir } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { copyFile, lstat, mkdir, readFile, readdir } from "node:fs/promises";
 import path from "node:path";
 
 const SKILL_ID = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
@@ -29,24 +30,41 @@ export async function listDirectories(root) {
   }
 }
 
-export async function assertRegularTree(root) {
-  const stat = await lstat(root);
-  if (stat.isSymbolicLink()) throw new Error("PUBLICATION_SYMLINK_REJECTED");
-  if (!stat.isDirectory()) return;
-  for (const entry of await readdir(root)) {
-    await assertRegularTree(path.join(root, entry));
+// Only files git tracks are exported. Ignored or untracked working-tree files (local run logs
+// such as skills/*/logbook.md and skills/*/archive/) never leave the private repository, even
+// when the export runs in a working checkout instead of a clean CI clone.
+export function trackedFiles(sourceRoot, relativePath) {
+  let output;
+  try {
+    output = execFileSync("git", ["-C", sourceRoot, "ls-files", "-z", "--", relativePath], { encoding: "utf8" });
+  } catch {
+    throw new Error("PUBLICATION_SOURCE_NOT_GIT");
   }
+  return output.split("\0").filter(Boolean).sort();
 }
 
 export async function copyPath(sourceRoot, outputRoot, relativePath) {
   if (path.isAbsolute(relativePath) || relativePath.split(path.sep).includes("..")) {
     throw new Error("PUBLICATION_SHARED_PATH_INVALID");
   }
-  const source = path.join(sourceRoot, relativePath);
-  await assertRegularTree(source);
-  const destination = path.join(outputRoot, relativePath);
-  await mkdir(path.dirname(destination), { recursive: true });
-  await cp(source, destination, { recursive: true, errorOnExist: true, force: false });
+  const files = trackedFiles(sourceRoot, relativePath);
+  if (!files.length) throw new Error("PUBLICATION_SHARED_PATH_UNTRACKED");
+  for (const file of files) {
+    const source = path.join(sourceRoot, file);
+    let stat;
+    try { stat = await lstat(source); } catch { throw new Error("PUBLICATION_TRACKED_FILE_MISSING"); }
+    if (stat.isSymbolicLink()) throw new Error("PUBLICATION_SYMLINK_REJECTED");
+    if (!stat.isFile()) throw new Error("PUBLICATION_TRACKED_PATH_NOT_FILE");
+    const destination = path.join(outputRoot, file);
+    await mkdir(path.dirname(destination), { recursive: true });
+    await copyFile(source, destination, 1 /* COPYFILE_EXCL */);
+  }
+}
+
+// Local five-step run logs and their archives hold project internals; a public tree never has them.
+export function isRunLogPath(relativePath) {
+  const parts = relativePath.split(/[\\/]/u);
+  return parts[0] === "skills" && (parts.at(-1) === "logbook.md" || parts.slice(2, -1).includes("archive"));
 }
 
 export function catalogSkillIds(source) {

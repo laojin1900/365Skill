@@ -6,6 +6,7 @@ import { fileURLToPath } from "node:url";
 import {
   assertSameIds,
   catalogSkillIds,
+  isRunLogPath,
   listDirectories,
   readPublicationPolicy,
   walkFiles,
@@ -35,6 +36,7 @@ assertSameIds(catalogSkillIds(catalog), allowed, "PUBLIC_REPOSITORY_CATALOG_MISM
 
 const referencePattern = /(?<![\/A-Za-z0-9_.-])(?:skills|evals)\/([a-z0-9]+(?:-[a-z0-9]+)*)/gu;
 for (const file of await walkFiles(root)) {
+  if (isRunLogPath(path.relative(root, file))) throw new Error("PUBLIC_REPOSITORY_RUN_LOG_REJECTED");
   if (!/\.(?:json|md|mjs|py|txt|ya?ml)$/u.test(file)) continue;
   const content = await readFile(file, "utf8");
   for (const match of content.matchAll(referencePattern)) {
