@@ -80,8 +80,8 @@ skills:
   - id: 365-five-step-retro-claude
     title: 365 Five-Step Retro (Claude Code Edition)
     title_zh_cn: 365五步法复盘（Claude Code 版）
-    summary: Self-metabolism companion for 365-five-step-dev-claude — analyzes real run logs across six fixed dimensions, cross-checks against git history for silent gaps, and upgrades the governance skill only through an explicit, per-proposal approval gate.
-    summary_zh_cn: 365五步法（Claude Code 版）的自我迭代复盘技能——按六个固定维度分析真实运行日志、用 git 记录交叉核对漏记，且只在逐条获得用户批准后才升级流程本身。
+    summary: Lightweight retrospective companion for 365-five-step-dev-claude — reviews real delivery data from git and PR history in three checks (defects that escaped to production, the pending-verification ledger, whether last round's changes paid off), routes each finding to the strongest enforcement point, and changes the governance skill only through a per-proposal approval gate under a shrink-only rule.
+    summary_zh_cn: 365五步法（Claude Code 版）的轻量复盘技能——用 git 与 PR 记录做三项分析（漏到线上的缺陷、待验台账回销、上轮改动是否兑现），把每条发现交给最能管住它的落点，且只在逐条获得用户批准、正文只减不增的前提下修改流程本身。
     path: skills/365-five-step-retro-claude
     version: 0.1.0
     status: experimental
