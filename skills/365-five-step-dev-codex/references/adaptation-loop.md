@@ -45,8 +45,7 @@ Require every candidate to state:
 5. expected benefit and added cost;
 6. success, failure, rollback, and retirement criteria.
 
-Reject “be more careful”, duplication of native Codex capability, or a universal step with
-no precise trigger.
+Reject “be more careful” or a universal step with no precise trigger.
 
 ## Lifecycle / 生命周期
 
@@ -62,8 +61,8 @@ Before adding a rule, ask:
 
 1. Can native Codex already handle it?
 2. Can the trigger be narrower?
-3. Can automation or a reminder replace a gate?
-4. Can an existing rule be simplified or retired at the same time?
+3. Can a machine check (hook, test, CI), project rule, or memory hold it before skill text?
+4. What text is deleted with it? The active skill may not grow.
 5. Is there a clear demotion or removal condition?
 
 Keep the candidate out of the active skill when these questions lack concrete answers.
