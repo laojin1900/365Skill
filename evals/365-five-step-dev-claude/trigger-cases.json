@@ -5,15 +5,15 @@
   },
   {
     "query": "帮我加一个导出订单的按钮",
-    "should_trigger": true
+    "should_trigger": false
   },
   {
-    "query": "这个数据库表要加三个字段，权限也要跟着调",
-    "should_trigger": true
+    "query": "这个数据库表要加三个字段，权限也要跟着调。规则已确认，只写本地迁移和权限测试。",
+    "should_trigger": false
   },
   {
     "query": "修一下这个页面的样式错位",
-    "should_trigger": true
+    "should_trigger": false
   },
   {
     "query": "帮我解释一下这段代码在做什么",
@@ -26,5 +26,105 @@
   {
     "query": "帮我总结一下这份文档",
     "should_trigger": false
+  },
+  {
+    "query": "请用 365五步法（Claude Code 版）修一下按钮颜色。",
+    "should_trigger": true
+  },
+  {
+    "query": "$365-five-step-dev-claude 帮我评审这个本地接口的改动。",
+    "should_trigger": true
+  },
+  {
+    "query": "按365五步法继续已经确认的需求。",
+    "should_trigger": true
+  },
+  {
+    "query": "请按 365五步法（Codex版）做一次开发评审。",
+    "should_trigger": false
+  },
+  {
+    "query": "用 $365-five-step-dev-codex 评估这个任务。",
+    "should_trigger": false
+  },
+  {
+    "query": "五步复盘，回顾上次交付漏掉的缺陷。",
+    "should_trigger": false
+  },
+  {
+    "query": "解释一下文档里提到的“五步法”是什么意思，不要启动开发。",
+    "should_trigger": false
+  },
+  {
+    "query": "修复 Android 登录页的空指针 Bug，补一个单测。",
+    "should_trigger": false
+  },
+  {
+    "query": "给订单列表加个只读过滤接口，规则照旧。",
+    "should_trigger": false
+  },
+  {
+    "query": "Implement the already approved role check and unit test locally.",
+    "should_trigger": false
+  },
+  {
+    "query": "只准备发布说明和回滚方案，暂不部署。",
+    "should_trigger": false
+  },
+  {
+    "query": "把这次普通修复提交、推送、开 PR，检查通过后合并。",
+    "should_trigger": false
+  },
+  {
+    "query": "帮我本地预览这版支付界面，用测试数据。",
+    "should_trigger": false
+  },
+  {
+    "query": "只读检查一下线上订单异常，不要改数据。",
+    "should_trigger": false
+  },
+  {
+    "query": "把这个已审版本部署到生产环境，部署后回读。",
+    "should_trigger": true
+  },
+  {
+    "query": "立即切换线上支付回调到已审查的新地址。",
+    "should_trigger": true
+  },
+  {
+    "query": "Apply the reviewed infrastructure change to the shared cluster now.",
+    "should_trigger": true
+  },
+  {
+    "query": "批量更新正式库里这批订单的归属。",
+    "should_trigger": true
+  },
+  {
+    "query": "永久删除线上这条客户档案。",
+    "should_trigger": true
+  },
+  {
+    "query": "新功能允许哪些角色查看客户手机号还没定，先帮我梳理权限方案。",
+    "should_trigger": true
+  },
+  {
+    "query": "准备接入新数据提供方，用户授权和合规范围还没定，先确定边界。",
+    "should_trigger": true
+  },
+  {
+    "query": "重新设计团队的发布授权流程和回滚责任。",
+    "should_trigger": true
+  },
+  {
+    "query": "请检查这份部署脚本会做什么，不执行。",
+    "should_trigger": false
+  },
+  {
+    "query": "只在本地修复 webhook 的签名校验，沿用既定规则。",
+    "should_trigger": false
+  },
+  {
+    "query": "修复首页的文字错别字，然后把修复发布到生产。",
+    "should_trigger": true
   }
 ]
