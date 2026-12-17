@@ -6,6 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGES = (
+    "parallel-sessions-protocol",
     "365-chatgpt-pro-delivery",
     "365-session-rotation-maintainer",
     "project-health-check",
@@ -18,6 +19,17 @@ def skill(name):
 
 
 class PortableExecutionBoundaries(unittest.TestCase):
+    def test_parallel_registration_preserves_local_and_authorized_pr_paths(self):
+        text = skill("parallel-sessions-protocol")
+        for phrase in ("**Read-only**", "**Local work**", "No automatic push, PR or cleanup",
+                       "**Authorized PR collaboration**", "Claimed scope", "Claimed numbers",
+                       "Current status", "Do not substitute a remote PR edit",
+                       "Preserve work on pause", "Never force removal"):
+            self.assertIn(phrase, text)
+        for instruction in ("allowed freely", "Immediately open a **draft PR**",
+                            "Remove your worktree when done", "Push unmerged work"):
+            self.assertNotIn(instruction, text)
+
     def test_theme_contracts_run_through_existing_repository_gate(self):
         # The mirror's existing credential can publish skills, not workflow edits.
         # Keep its workflow unchanged and run package tests from the Python gate

@@ -1,20 +1,28 @@
 ---
 name: parallel-sessions-protocol
-description: Coordinate any number of AI or human dev sessions working the same git repository in parallel — start-of-work registration (a draft PR is the shared board, with claim declarations), resource claiming (sequential numbers, file ownership), ledger-writes-only-at-merge-time, merge discipline (local merge preview, exclusive working directories, no `git add -A`), end-of-work registration (push-or-declare WIP, worktree cleanup, triggered write-backs), and a three-checkpoint awareness refresh. Use when multiple sessions / agents / worktrees develop one repo at the same time; when the user says 多会话并行, 并行轨道, 开工登记, 收工登记, 公告板, 会话撞车, 多个会话同时开发, coordinate parallel sessions, multiple Claude sessions on one repo, sessions keep colliding, track claims; when sequential resources (migration or decision numbers) or shared changelog/ledger docs keep colliding between branches; or when a session needs to know what other sessions are doing before acting. When peer tracks come from clones on other machines, or the work releases to a deployment target that peer machines also mutate, also invoke a cross-machine shared-repo coordination skill such as 365-cross-computer-shared-repo if installed (this skill still owns the on-machine surface). NOT for release/QA pipeline coordination through a dedicated controller lane, not for plain merge-conflict fixing, not for in-session subagent orchestration, not for CI test parallelism.
+description: "Coordinate multiple development sessions on one Git repository. Use for 多会话并行, 并行轨道, 开工登记, 收工登记, 公告板, 会话撞车, shared numbers, file ownership and ledger collisions. Check local overlap first. Use the draft PR board only within the requested scope. For independent computers also use the shared-repository skill. Excludes in-session subagent orchestration, CI parallelism and ordinary merge conflicts."
 ---
 
 # Parallel Sessions Protocol
 
-Keep any number of parallel sessions on one repository from trampling each
-other, without capping how many run. Field-proven under real load: one day of
-7 simultaneous worktrees and 8 merged PRs produced six distinct collision
-incidents; every mechanism below exists because one of them happened.
-Posture: guarded-mutation — this skill creates branches and draft PRs;
-merging stays governed by each project's own authorization rules.
+Coordinate concurrent development on one repository while preserving each
+writer's changes and the requested delivery scope.
 
-**Preconditions**: a git repository with a GitHub remote and an authenticated
-`gh` CLI (`references/setup-guide.md`). If either is missing, say so and stop
-— the board mechanism cannot work without them.
+## Scope before registration
+
+This skill grants no authority. Apply the requested delivery scope to every mechanism.
+
+- **Read-only** status, audit or planning uses existing evidence. Report findings. Do not
+  change files, refs, worktrees, PRs or other remote state.
+- **Local work** requires checking overlap. Keep one writer per working directory and record the
+  scope, number claims and next steps in the reply. No automatic push, PR or cleanup.
+- **Authorized PR collaboration** uses the board below only when that effect is in scope.
+  Keep each commit, push, PR edit, merge and cleanup within the current request.
+  A PR alone does not authorize merging, deploying, sending notifications or deletion.
+  Reuse clear authorization without asking again for the same effect.
+
+A GitHub remote and authenticated `gh` are needed for the board. When unavailable,
+report that gap and continue safe local work. Never treat a local claim as visible to peers.
 
 **Core model**: one track = one session + one branch + one exclusive working
 directory + one claim declaration. Sharing a working directory across
@@ -33,45 +41,33 @@ the other. Without such a skill, at minimum refresh `origin/main` explicitly
 before integrating and verify a release candidate contains the currently
 deployed version.
 
-## Mechanism 1 — Register before you code (the board)
+## Mechanism 1 — Check ownership and register within scope
 
-Before writing any code:
+For local changes, first inspect relevant worktrees, branches and file ownership.
+Use an available read-only board view to resolve possible overlap. Protect changes
+made by peers. Preserve an existing task's intended integration branch.
 
-1. `git fetch origin` and `gh pr list --state open` — see the whole board first.
-2. Branch from **latest** `origin/main`; take an exclusive working directory
-   (the main checkout counts as one — at most one session may own it at a time;
-   every other session uses its own worktree).
-3. Immediately open a **draft PR** whose body has three fixed sections
-   (template in `references/draft-pr-template.md`):
+For authorized PR collaboration:
+
+1. Refresh the project's intended base and inspect open PRs (`gh pr list --state open`).
+2. Use an exclusive worktree and the project's branch policy.
+3. Reuse this track's PR or open one **draft PR** following
+   `references/draft-pr-template.md` at the project's registration point.
    - **Claimed scope** — directories/files this track will touch
-   - **Claimed numbers** — sequential resources taken (migration/decision
-     numbers…); write "none" if none
-   - **Current status** — one line, updated at milestones
-4. When the track ends (merged or abandoned), the PR closes and the board
-   self-cleans. Abandoned tracks delete their branch and worktree.
+   - **Claimed numbers** — migration or decision numbers, or "none"
+   - **Current status** — one line, updated at authorized milestones
+4. Check the resulting board entry. Closing a PR never authorizes deleting a branch
+   or worktree.
 
-The board **is** `gh pr list`.
-
-**Dispatching is where registration leaks** — in field use, three of four
-recorded collisions came from spawned sessions (task chips, subagents,
-background tasks) that never registered. So a dispatch prompt MUST carry
-these three lines; a dispatch without them is the dispatcher's protocol
-violation, not the spawnee's:
-
-1. Register on the board before writing any code: open a draft PR with
-   Claimed scope / Claimed numbers / Current status.
-2. Work in your own exclusive worktree — never the dispatcher's working
-   directory and never the main checkout.
-3. Task grade: X | suggested model tier: Y | if your inherited tier is
-   higher than Y, switch down before starting. (Grading is the
-   dispatcher's job — the spawnee inherits a tier chosen for the parent
-   task, not for this one.)
+For delegated work, identify the owner, scope, exclusive write paths, checks and
+stopping point. A child returns its work to the coordinator. Do not require a child
+to change models, open a PR or push simply because work was delegated.
 
 ## Mechanism 2 — Claim before you use
 
 | Resource | Rule |
 |---|---|
-| Sequential numbers (migrations, decision entries, …) | Before taking a number: check the max on main **and** scan every open PR's "Claimed numbers" section. Take the smallest free one; write it into your draft PR. |
+| Sequential numbers (migrations, decision entries, …) | Before taking a number: check the max on main **and** scan every open PR's "Claimed numbers" section. Use the smallest free one and record it in the authorized claim. If ownership is uncertain, defer that number. |
 | Files / directories | Do not touch files inside another track's claimed scope. If you must: wait for its merge, or escalate to the human owner to sequence the work. |
 | Collision anyway | **The later merger yields** (renumbers / rebases). The earlier merge never changes — renumbering merged history breaks every reference to it. |
 
@@ -84,9 +80,9 @@ construction. Structural fix:
 1. **Never touch shared ledger files while the track is alive.** Process
    notes go in the track's own files (briefs, reports) — zero conflict by
    construction.
-2. As the final step before merge: rebase onto latest main, **then** append
+2. For an authorized merge, reconcile with the project base, **then** append
    your ledger entries (append-only files: add at the end; newest-first
-   files: insert at the top), then request the merge immediately.
+   files: insert at the top), then follow the approved merge procedure.
 3. Merges are serial, so ledger writes become serial too — conflicts go from
    guaranteed to rare.
 4. If one still happens (another merge landed between your rebase and your
@@ -98,21 +94,20 @@ construction. Structural fix:
 - Merges are serial. Who may merge what is the **project's** rule (some
   projects let sessions self-merge docs-only PRs; check the project's
   AGENTS.md/CLAUDE.md) — this skill never overrides it.
-- **Always preview locally before merging**: `git merge origin/main
-  --no-commit --no-ff` on your branch. GitHub's MERGEABLE flag lags behind
-  the latest main and reports CLEAN on branches that conflict — verified in
-  production.
+- Preview a proposed merge against the intended target without changing the
+  current worktree. Confirm the base again before merging.
 - Never park a worktree on the main branch — it blocks every other session's
   operations that need to check out main.
 - **Never `git add -A`** when tracks run in parallel; always add explicit
   paths. A blanket add sweeps other tracks' uncommitted files into your
   commit, and if their content happens to match main you will not even notice.
-- After rebasing a pushed branch, push with `--force-with-lease` (plain push
-  is rejected; plain `--force` can destroy a concurrent update).
+- A published history rewrite requires specific permission and a verified
+  expected remote HEAD. Never force-push a shared branch.
 
 ## Mechanism 5 — Refresh at three checkpoints (+ health glance)
 
-Run `git fetch` + `gh pr list` (~30 seconds) at:
+Check the relevant worktrees and available read-only board at the checkpoints below.
+Refresh refs only when it is in scope.
 
 1. **Start of work** — prevents claiming work another session already
    started. Also glance at the client's live-session list when one is
@@ -140,22 +135,14 @@ Mechanism 1 point 4 covers a **track** that ends (merged or abandoned). This
 mechanism covers the more common case: the **session** stops — done for now,
 paused, or interrupted — while the track lives on. Before ending or pausing:
 
-1. **Push or declare.** Push unmerged work to the track's own branch. If you
-   cannot push, write a WIP declaration into the draft PR body: current
-   state, and where the next session should pick up (one wip commit had to
-   be rescued from an interrupted session by another track).
-2. **Worktree hygiene.** Remove your worktree when done; if you must leave
-   it, log why in the PR body. Orphan worktrees accumulate silently (a
-   routine audit found two in one repo) and later block merges.
-3. **Refresh the board.** Update the draft PR's "Current status" line.
-4. **Write back triggered items.** Any pending-verification / ledger entry
-   whose trigger condition has already fired gets closed now, not "later" —
-   one audit found five merged PRs whose log entries still said "awaiting
-   merge".
-
-Leftovers from interrupted sessions are inventoried and claimed by the next
-session entering the repo, via the board — never assume the original session
-will come back.
+1. Report the completed work, remaining changes, checks, blockers and next step.
+2. Push or update the draft PR's **Current status** only when authorized for that
+   action. If a push fails, report local state. Do not substitute a remote PR edit.
+3. Preserve work on pause. Remove only an explicitly authorized, owned, inactive
+   and unlocked worktree after checking its path, branch, recoverability, modified,
+   untracked and ignored files. Never force removal. Leave uncertain work intact.
+4. Reconcile any triggered ledger items within the assigned scope. Report others
+   without editing them or taking over another session's work.
 
 ## The human owner's interface
 
@@ -180,21 +167,16 @@ evidence-based acceptance) stay intact regardless of parallelism.
 
 ## Optional: notification channel
 
-If the project has a chat webhook (Feishu / Slack / …), configure it as an
-environment variable (e.g. `NOTIFY_WEBHOOK_URL` in a gitignored env file —
-never commit it, never hardcode it in a skill or repo). Use it for merge
-announcements and CI alerts to humans. It is **not** an inter-session
-channel — sessions coordinate through the board, not through chat.
+Notify people only when the requested scope covers the recipient, channel and
+message. Keep webhook values out of files and reports. Use the board for coordination.
 
 ## Safety gates
 
-- Opening draft PRs and branches: allowed freely (that is the registration).
-- Merging: strictly per the project's own authorization rules; when in doubt,
-  ask the owner. Never treat this skill as merge authorization.
-- Deleting another session's worktree/branch: only after verifying it is
-  clean (`git -C <path> status --porcelain` empty) **and** either messaging
-  that session or getting the owner's go-ahead.
-- Force-push: only `--force-with-lease`, only on your own track's branch.
+- Respect project protections and the current request. Registration grants no new
+  permissions. A local task ends with local checks and a report.
+- Keep merge, release, external messages and cleanup separate. Preserve peer work.
+- If a history rewrite is explicitly authorized for your own branch, use
+  `--force-with-lease` with the verified expected head. Stop on any mismatch.
 
 ## References
 
